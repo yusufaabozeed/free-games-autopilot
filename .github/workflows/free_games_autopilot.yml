@@ -1,0 +1,45 @@
+name: Free Games Autopilot (Epic & Steam)
+
+on:
+  schedule:
+    # Runs every 6 hours (catches Epic's 16:00 UTC daily/weekly drop right away)
+    - cron: "15 0,6,12,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-and-claim:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Free Games Autopilot
+        env:
+          EPIC_COUNTRY: ${{ secrets.EPIC_COUNTRY || 'EG' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          STEAM_LOGIN_SECURE: ${{ secrets.STEAM_LOGIN_SECURE }}
+          STEAM_SESSION_ID: ${{ secrets.STEAM_SESSION_ID }}
+        run: python main.py
+
+      - name: Commit updated state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update claimed/notified games state [skip ci]"
+            git push
+          fi
