@@ -1,6 +1,31 @@
 {
-  "epic_seen": {},
+  "epic_seen": {
+    "a8e2ea044b3940f5ac72d4a6b287f3b4": {
+      "title": "UNBEATABLE",
+      "end": "2026-12-27T16:00:00.000Z",
+      "recorded_at": "2026-12-27T02:43:04.453788+00:00"
+    }
+  },
   "steam_claimed": {},
-  "steam_notified": {},
+  "steam_notified": {
+    "5557680": {
+      "title": "Avatar Legends: The Fighting Game - Tagah Character Pack",
+      "sub_id": "1999404",
+      "note": "Cookies not set",
+      "recorded_at": "2026-12-27T02:43:05.759304+00:00"
+    },
+    "222621": {
+      "title": "The Holiday Express",
+      "sub_id": "1998885",
+      "note": "Cookies not set",
+      "recorded_at": "2026-12-27T02:43:05.759321+00:00"
+    },
+    "4680240": {
+      "title": "Train Sim World® 7: Metrolink Holiday Train Pack",
+      "sub_id": "1946142",
+      "note": "Cookies not set",
+      "recorded_at": "2026-12-27T02:43:05.759325+00:00"
+    }
+  },
   "steam_deals_notified": {}
 }
