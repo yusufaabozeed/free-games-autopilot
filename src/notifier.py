@@ -51,22 +51,28 @@ def broadcast(
     telegram_token: Optional[str] = None,
     telegram_chat_id: Optional[str] = None,
     discord_webhook: Optional[str] = None,
-) -> None:
+) -> bool:
     sent_any = False
-    if telegram_token and telegram_chat_id:
+    if bool(telegram_token) != bool(telegram_chat_id):
+        print("[WARN] Incomplete Telegram config: both token and chat ID are required")
+    elif telegram_token and telegram_chat_id:
         try:
             send_telegram(telegram_token, telegram_chat_id, message_html)
             sent_any = True
         except requests.RequestException as exc:
-            print(f"[WARN] Telegram send failed: {exc}")
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            print(f"[WARN] Telegram send failed ({type(exc).__name__}, status={status})")
 
     if discord_webhook:
         try:
             send_discord(discord_webhook, message_md)
             sent_any = True
         except requests.RequestException as exc:
-            print(f"[WARN] Discord send failed: {exc}")
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            print(f"[WARN] Discord send failed ({type(exc).__name__}, status={status})")
 
     if not sent_any:
-        print("[INFO] No notification channel configured. Console output:")
+        print("[INFO] No notification channel delivered. Console output:")
         print(message_md)
+
+    return sent_any

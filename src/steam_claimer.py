@@ -57,15 +57,27 @@ def extract_free_sub_id(app_details: Dict[str, Any], app_id: str) -> Optional[st
     if not entry.get("success"):
         return None
     data = entry.get("data") or {}
-    if data.get("is_free"):
-        # Permanently F2P games are skipped; we only want paid games discounted 100% off
-        return None
+    price_overview = data.get("price_overview") or {}
+    is_100_off_overview = price_overview.get("discount_percent") == 100
+    is_free = bool(data.get("is_free"))
 
     for group in data.get("package_groups") or []:
         for sub in group.get("subs") or []:
             price_cents = sub.get("price_in_cents_with_discount")
             pct = sub.get("percent_savings", 0)
-            if price_cents == 0 and (pct == 100 or sub.get("is_free_license")):
+            pct_text = str(sub.get("percent_savings_text") or "")
+            opt_text = str(sub.get("option_text") or "").lower()
+            is_free_lic = bool(sub.get("is_free_license"))
+            is_promo_sub = (
+                (pct == 100)
+                or ("-100%" in pct_text)
+                or (
+                    is_free_lic
+                    and (is_100_off_overview or "free promotional" in opt_text)
+                )
+                or (not is_free and is_free_lic)
+            )
+            if price_cents == 0 and is_promo_sub:
                 pkg_id = sub.get("packageid")
                 if pkg_id:
                     return str(pkg_id)

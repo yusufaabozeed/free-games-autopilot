@@ -73,7 +73,12 @@ def parse_epic_catalog(
 
         promotions = elem.get("promotions") or {}
         price_info = (elem.get("price") or {}).get("totalPrice") or {}
-        fmt_price = (price_info.get("fmtPrice") or {}).get("originalPrice", "Paid")
+        raw_fmt_price = (price_info.get("fmtPrice") or {}).get("originalPrice")
+        fmt_price = (
+            str(raw_fmt_price)
+            if raw_fmt_price and str(raw_fmt_price).strip() not in ("0", "0.00")
+            else "Paid"
+        )
         slug = _extract_slug(elem)
         store_url = (
             f"https://store.epicgames.com/p/{slug}"

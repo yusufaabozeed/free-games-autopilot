@@ -85,6 +85,8 @@ def run(args: argparse.Namespace) -> int:
 
     state = StateStore(args.state_file)
     dirty = False
+    has_notifier = bool(tg_token and tg_chat) or bool(discord_url)
+    exit_code = 0
 
     # 1. Epic Games Store
     if not args.steam_only:
@@ -95,10 +97,13 @@ def run(args: argparse.Namespace) -> int:
             if new_epic:
                 msg_html, msg_md = _format_epic_alert(new_epic, upcoming_epic)
                 if not args.dry_run:
-                    broadcast(msg_html, msg_md, tg_token, tg_chat, discord_url)
-                    for g in new_epic:
-                        state.mark("epic_seen", g.offer_id, {"title": g.title, "end": g.end_date})
-                    dirty = True
+                    sent = broadcast(msg_html, msg_md, tg_token, tg_chat, discord_url)
+                    if sent:
+                        for g in new_epic:
+                            state.mark("epic_seen", g.offer_id, {"title": g.title, "end": g.end_date})
+                        dirty = True
+                    elif has_notifier:
+                        exit_code = 1
                 else:
                     print(msg_md)
         except Exception as exc:
@@ -132,11 +137,16 @@ def run(args: argparse.Namespace) -> int:
 
                 msg_html, msg_md = _format_steam_alert(outcomes)
                 if not args.dry_run:
-                    broadcast(msg_html, msg_md, tg_token, tg_chat, discord_url)
+                    sent = broadcast(msg_html, msg_md, tg_token, tg_chat, discord_url)
                     for g, ok, note in outcomes:
-                        bucket = "steam_claimed" if ok else "steam_notified"
-                        state.mark(bucket, g.app_id, {"title": g.title, "sub_id": g.sub_id, "note": note})
-                    dirty = True
+                        if ok:
+                            state.mark("steam_claimed", g.app_id, {"title": g.title, "sub_id": g.sub_id, "note": note})
+                            dirty = True
+                        elif sent:
+                            state.mark("steam_notified", g.app_id, {"title": g.title, "sub_id": g.sub_id, "note": note})
+                            dirty = True
+                    if not sent and has_notifier:
+                        exit_code = 1
                 else:
                     print(msg_md)
         except Exception as exc:
@@ -146,14 +156,14 @@ def run(args: argparse.Namespace) -> int:
         state.save()
         print("[STATE] Updated state.json")
 
-    return 0
+    return exit_code
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Epic Games & Steam Free Games Autopilot")
     parser.add_argument("--dry-run", action="store_true", help="Print findings without claiming or saving state")
     parser.add_argument("--epic-only", action="store_true", help="Check Epic Games Store only")
-    parser.add_argument("--steam-only", action="store_true", help="Check Steam 100%-off games only")
+    parser.add_argument("--steam-only", action="store_true", help="Check Steam 100%%-off games only")
     parser.add_argument("--state-file", default="data/state.json", help="Path to JSON state tracker")
     return run(parser.parse_args())
 

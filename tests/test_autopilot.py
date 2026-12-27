@@ -111,6 +111,103 @@ class TestAutopilot(unittest.TestCase):
         }
         self.assertEqual(extract_free_sub_id(details_payload, "570940"), "987654")
 
+    def test_steam_promo_package_with_is_free_true(self) -> None:
+        details_payload = {
+            "4680240": {
+                "success": True,
+                "data": {
+                    "is_free": True,
+                    "price_overview": {
+                        "discount_percent": 100,
+                        "initial_formatted": "$3.99",
+                        "final_formatted": "Free",
+                    },
+                    "package_groups": [
+                        {
+                            "subs": [
+                                {
+                                    "packageid": 1946142,
+                                    "percent_savings": 0,
+                                    "percent_savings_text": "-100% ",
+                                    "price_in_cents_with_discount": 0,
+                                    "is_free_license": True,
+                                    "option_text": "Game Limited Free Promotional Package - Dec 2026 - Free",
+                                }
+                            ]
+                        }
+                    ],
+                },
+            }
+        }
+        self.assertEqual(extract_free_sub_id(details_payload, "4680240"), "1946142")
+
+    def test_steam_permanent_f2p_returns_none(self) -> None:
+        details_payload = {
+            "730": {
+                "success": True,
+                "data": {
+                    "is_free": True,
+                    "package_groups": [
+                        {
+                            "subs": [
+                                {
+                                    "packageid": 12345,
+                                    "percent_savings": 0,
+                                    "percent_savings_text": "",
+                                    "price_in_cents_with_discount": 0,
+                                    "is_free_license": True,
+                                    "option_text": "Free to Play",
+                                }
+                            ]
+                        }
+                    ],
+                },
+            }
+        }
+        self.assertIsNone(extract_free_sub_id(details_payload, "730"))
+
+    def test_epic_zero_original_price_normalized_to_paid(self) -> None:
+        now = datetime(2026, 12, 27, 12, 0, tzinfo=timezone.utc)
+        sample = {
+            "data": {
+                "Catalog": {
+                    "searchStore": {
+                        "elements": [
+                            {
+                                "id": "offerZero",
+                                "namespace": "nsZero",
+                                "title": "UNBEATABLE",
+                                "catalogNs": {"mappings": [{"pageSlug": "unbeatable"}]},
+                                "price": {
+                                    "totalPrice": {
+                                        "discountPrice": 0,
+                                        "fmtPrice": {"originalPrice": "0"},
+                                    }
+                                },
+                                "promotions": {
+                                    "promotionalOffers": [
+                                        {
+                                            "promotionalOffers": [
+                                                {
+                                                    "startDate": "2026-12-26T16:00:00.000Z",
+                                                    "endDate": "2026-12-27T16:00:00.000Z",
+                                                    "discountSetting": {"discountPercentage": 0},
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "upcomingPromotionalOffers": [],
+                                },
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+        active, _ = parse_epic_catalog(sample, now=now)
+        self.assertEqual(len(active), 1)
+        self.assertEqual(active[0].original_price, "Paid")
+
     def test_state_store_persistence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "state.json"
